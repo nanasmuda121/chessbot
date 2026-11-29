@@ -70,7 +70,7 @@ Workflow: `.github/workflows/build.yml`
 
 Setiap push ke `main`, pull request, atau `workflow_dispatch` akan:
 
-1. Install JDK 17, Android SDK 34, build-tools 34, NDK 26.
+1. Install JDK 17, Android SDK 34, build-tools 34, dan NDK bawaan runner.
 2. Clone Stockfish `sf_11`, kompilasi untuk `arm64-v8a` dan `x86_64` menjadi `app/src/main/jniLibs/<abi>/libstockfish.so`.
 3. Menjalankan `./gradlew assembleDebug`.
 4. Mengunggah `app-debug.apk` sebagai artifact **chessbot-debug-apk**.
@@ -86,7 +86,7 @@ APK akan dilampirkan ke GitHub Release.
 
 ### Build lokal (opsional)
 
-Butuh Android SDK 34, NDK 26, dan JDK 17:
+Butuh Android SDK 34, NDK, dan JDK 17:
 
 ```bash
 bash scripts/build-stockfish.sh

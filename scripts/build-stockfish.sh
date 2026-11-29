@@ -48,7 +48,7 @@ build_abi() {
     (
         cd "$SF_DIR/src"
         "$cxx" \
-            -O3 -DNDEBUG -DIS_64BIT -std=c++17 \
+            -O3 -DNDEBUG -DIS_64BIT -std=c++14 \
             -fPIE -pie -pthread -static-libstdc++ \
             -Wl,-z,max-page-size=16384 \
             -I. \
