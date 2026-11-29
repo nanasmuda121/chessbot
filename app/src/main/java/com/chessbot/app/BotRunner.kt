@@ -100,7 +100,10 @@ class BotRunner(
     private suspend fun grab(): Bitmap? {
         val wasVisible = overlay.isHudVisible
         val hide = overlay.hudOverlapsBoard && wasVisible
-        if (hide) overlay.setHudVisible(false)
+        if (hide) {
+            overlay.setHudVisible(false)
+            delay(120)
+        }
         try {
             repeat(4) {
                 val b = service.captureScreen()
