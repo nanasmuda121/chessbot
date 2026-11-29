@@ -49,7 +49,7 @@ class EnginePool(
 
     suspend fun suggest(fen: String, legal: List<Move>, movetime: Long): List<Suggestion> {
         if (engines.isEmpty()) return emptyList()
-        val pos = Position(fen)
+        val pos = Position.fromFen(fen)
 
         withContext(Dispatchers.IO) {
             val engineResults = engines.indices.mapIndexed { i, _ ->
