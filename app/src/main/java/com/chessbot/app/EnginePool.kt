@@ -3,9 +3,11 @@ package com.chessbot.app
 import com.chessbot.app.chess.Move
 import com.chessbot.app.chess.Position
 import com.chessbot.app.chess.San
+import com.chessbot.app.chess.MoveGen
+import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.Dispatchers
 
 data class Suggestion(
     val uci: String,
