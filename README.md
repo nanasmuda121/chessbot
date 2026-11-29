@@ -120,6 +120,7 @@ scripts/build-stockfish.sh     kompilasi Stockfish untuk Android
 - **Promosi**: bot mengetuk kotak tujuan dua kali (asumsi pilihan queen muncul di kotak tujuan). Sebagian aplikasi otomatis mempromosikan ke queen saat drag/tap ke baris terakhir.
 - **Papan harus terlihat penuh** dan tidak tertutup dialog/iklan.
 - Kalau muncul "Sinkronisasi papan gagal", tekan Stop, kalibrasi ulang, lalu mulai lagi dari posisi awal.
+- Di MIUI/Android modifikasi, matikan **optimasi baterai** untuk ChessBot agar layanan aksesibilitas tidak dimatikan saat kamu pindah ke aplikasi catur.
 - Overlay dan aksesibilitas adalah fitur resmi Android. Aplikasi ini tidak menyembunyikan diri dari deteksi; gunakan secara bertanggung jawab.
 
 ## Lisensi
