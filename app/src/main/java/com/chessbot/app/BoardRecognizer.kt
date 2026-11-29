@@ -68,6 +68,13 @@ class BoardGeometry(
         }
     }
 
+    fun aspectMatches(bitmap: Bitmap): Boolean {
+        if (calib.screenW <= 0 || calib.screenH <= 0) return false
+        val shot = bitmap.width.toFloat() / bitmap.height
+        val calibrated = calib.screenW.toFloat() / calib.screenH
+        return abs(shot - calibrated) < 0.05f
+    }
+
     fun boardBounds(): RectF {
         val xs = floatArrayOf(tlX, trX, brX, blX)
         val ys = floatArrayOf(tlY, trY, brY, blY)

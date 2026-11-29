@@ -88,12 +88,6 @@ class BotAccessibilityService : AccessibilityService() {
             BotState.status.value = "Kalibrasi papan dulu (4 pojok)"
             return
         }
-        val bounds = screenBounds
-        if (calib.screenW != bounds.width() || calib.screenH != bounds.height()) {
-            BotState.status.value = "Ukuran layar berubah. Kalibrasi ulang."
-            return
-        }
-
         stopBot(updateState = false)
         calibrationJob?.cancel()
         calibrationJob = null
@@ -152,7 +146,6 @@ class BotAccessibilityService : AccessibilityService() {
         BotState.status.value = "Kalibrasi papan..."
         calibrationJob?.cancel()
         ov.endCalibration()
-        val bounds = screenBounds
         val points = ArrayList<PointF>(4)
         val labels = listOf("kiri atas", "kanan atas", "kanan bawah", "kiri bawah")
 
@@ -172,6 +165,7 @@ class BotAccessibilityService : AccessibilityService() {
                 if (points.size < 4) {
                     ov.showHud("Kalibrasi: ketuk pojok ${labels[points.size]} area papan", 0)
                 } else {
+                    val currentBounds = screenBounds
                     val calib = Calibration(
                         floatArrayOf(
                             points[0].x, points[0].y,
@@ -179,7 +173,7 @@ class BotAccessibilityService : AccessibilityService() {
                             points[2].x, points[2].y,
                             points[3].x, points[3].y
                         ),
-                        bounds.width(), bounds.height()
+                        currentBounds.width(), currentBounds.height()
                     )
                     Prefs.saveCalibration(this@BotAccessibilityService, calib)
                     ov.endCalibration()
@@ -187,7 +181,10 @@ class BotAccessibilityService : AccessibilityService() {
                     ov.updateHudPlacement(geom.boardBounds())
                     BotState.calibrated.value = true
                     BotState.status.value = "Kalibrasi tersimpan"
-                    ov.showHud("Kalibrasi tersimpan • ${bounds.width()}x${bounds.height()}", 4000)
+                    ov.showHud(
+                        "Kalibrasi tersimpan • ${currentBounds.width()}x${currentBounds.height()}",
+                        4000
+                    )
                 }
             }
         }

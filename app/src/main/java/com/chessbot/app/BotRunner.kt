@@ -55,6 +55,12 @@ class BotRunner(
             ?: throw IllegalStateException(
                 "Gagal mengambil screenshot. Pastikan izin aksesibilitas aktif."
             )
+        if (!geometry.aspectMatches(first)) {
+            first.recycle()
+            throw IllegalStateException(
+                "Orientasi layar berbeda dari saat kalibrasi. Buka aplikasi catur dengan orientasi yang sama, lalu mulai lagi."
+            )
+        }
         try {
             withContext(Dispatchers.Default) {
                 recognizer.buildTemplates(first, Position.initial())
