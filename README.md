@@ -2,6 +2,8 @@
 
 [![Build APK](https://github.com/nanasmuda121/chessbot/actions/workflows/build.yml/badge.svg)](https://github.com/nanasmuda121/chessbot/actions/workflows/build.yml)
 
+**Unduh APK:** [Releases](https://github.com/nanasmuda121/chessbot/releases/latest)
+
 Bot catur Android yang membaca papan lewat **screenshot aksesibilitas**, menghitung langkah dengan **Stockfish 11 (C++)**, lalu **mengetuk layar** untuk menggerakkan bidak. Semua langkah dan saran ditampilkan real-time lewat **overlay di atas aplikasi lain**.
 
 > Gunakan hanya untuk latihan/analisis pribadi dan patuhi aturan layanan aplikasi catur yang kamu pakai.
@@ -12,7 +14,7 @@ Bot catur Android yang membaca papan lewat **screenshot aksesibilitas**, menghit
 - **Izin tampil di atas aplikasi lain** (`SYSTEM_ALERT_WINDOW`) untuk HUD, panah langkah, dan kalibrasi.
 - **Izin aksesibilitas** untuk `takeScreenshot()` dan `dispatchGesture()` (ketuk layar).
 - **Pembacaan papan real-time** tanpa root: screenshot -> sampling 64 kotak -> pencocokan template bidak -> inferensi langkah lawan dengan legal move generator.
-- **Target akurasi 70-79%** (default 75%): Stockfish dijalankan MultiPV 5, lalu bot memilih langkah terbaik dengan probabilitas target dan langkah alternatif terdekat untuk sisanya. Ada pengunci agar rasio langkah terbaik tetap di rentang 70-79%.
+- **Target akurasi 70-79%** (default 75%): Stockfish dijalankan MultiPV 5, lalu bot memilih langkah terbaik dengan probabilitas target dan langkah alternatif terdekat untuk sisanya. Rasio langkah terbaik diarahkan agar mendekati rentang 70-79%.
 - **Kekuatan engine bisa diatur** (Skill Level 1-20, default 10) supaya tidak terlalu tangguh.
 - **Overlay real-time**: status, langkah terakhir, saran langkah, evaluasi, akurasi, daftar notasi, dan FEN.
 - **Build APK otomatis** lewat GitHub Actions (tanpa perlu Android Studio/Gradle lokal).
@@ -58,7 +60,7 @@ Stockfish diminta 5 kandidat langkah terbaik (`MultiPV=5`). Setiap langkah bot:
 
 - memilih kandidat #1 dengan probabilitas target (default 75%),
 - jika tidak, memilih kandidat #2-#5 dengan bobot yang menurun sesuai selisih centipawn,
-- dikunci agar rasio kandidat #1 kumulatif tetap di **70-79%**.
+- dikoreksi agar rasio kandidat #1 kumulatif mendekati **70-79%** (langkah wajib tidak dihitung).
 
 Akurasi yang ditampilkan adalah persentase langkah bot yang sama dengan pilihan terbaik engine. Setelah 4 langkah, nilainya mulai ditampilkan; sebelum itu ditampilkan target.
 
