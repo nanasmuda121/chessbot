@@ -65,27 +65,27 @@ class EnginePool(
                 }
             }
 
-            val distinct = linkedMapOf<String, Suggestion>()
+            val suggestionsMap = linkedMapOf<String, Suggestion>()
             val maxRanks = 5
             for (r in 0 until maxRanks) {
                 for (e in engines.indices) {
-                    if (distinct.size >= 3) break
+                    if (suggestionsMap.size >= 3) break
                     val result = engineResults[e].await()
                     if (result.isEmpty()) continue
                     val line = result[0]
                     val uci = line.uci
-                    if (uci.isNotEmpty() && !distinct.containsKey(uci)) {
+                    if (uci.isNotEmpty() && !suggestionsMap.containsKey(uci)) {
                         val move = MoveGen.moveFromUci(pos, uci)
                             ?: continue
                         val san = San.toSan(pos, move, legal)
                             ?: continue
                         val eval = line.evalText(pos.sideToMove)
-                        distinct[uci] = Suggestion(uci, san, eval)
+                        suggestionsMap[uci] = Suggestion(uci, san, eval)
                     }
                 }
             }
         }
-        distinct.values.toList()
+        return suggestionsMap.values.toList()
     }
 
     fun close() {
