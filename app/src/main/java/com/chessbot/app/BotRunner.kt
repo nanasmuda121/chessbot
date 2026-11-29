@@ -20,11 +20,7 @@ class BotRunner(
     private val config: BotConfig
 ) {
     private val recognizer = BoardRecognizer(geometry)
-    private val engine = StockfishEngine(
-        File(service.applicationInfo.nativeLibraryDir, "libstockfish.so"),
-        service.filesDir,
-        config.skillLevel
-    )
+    private val engines = EnginePool(service, config)
     private var pos = Position.initial()
     private val history = ArrayList<String>()
     private var ourMoves = 0
@@ -38,7 +34,7 @@ class BotRunner(
         BotState.status.value = "Menyiapkan bot..."
         overlay.showHud("Menyiapkan Stockfish...", 3000)
 
-        if (!engine.start()) {
+        if (!engines.start()) {
             throw IllegalStateException(
                 "Engine Stockfish tidak bisa dijalankan. Build APK lewat GitHub Actions agar binary engine ikut."
             )
@@ -95,7 +91,14 @@ class BotRunner(
             }
 
             if (pos.sideToMove == config.sideColor) {
-                playOurMove(legal)
+                if (config.mode == PlayMode.AUTO) {
+                    playOurMove(legal)
+                } else {
+                    val suggestions = engines.suggest(pos.fen(), legal, config.moveTimeMs)
+                    BotState.suggestion.value = buildSuggestionText(suggestions)
+                    val move = detectOpponentMove()
+                    applyMove(move, ours = true)
+                }
             } else {
                 val move = detectOpponentMove()
                 applyMove(move, ours = false)
@@ -122,30 +125,36 @@ class BotRunner(
         }
     }
 
+    private fun buildSuggestionText(suggestions: List<Suggestion>): String {
+        if (suggestions.isEmpty()) return "-"
+        if (suggestions.size == 1) return suggestions.first().san
+        val first = suggestions.first().san
+        val second = suggestions.getOrNull(1)?.san ?: "-"
+        val third = suggestions.getOrNull(2)?.san ?: "-"
+        "$first  •  $second  •  $third"
+    }
+
     private suspend fun playOurMove(legal: List<Move>) {
         BotState.status.value = "Berpikir..."
-        val lines = engine.analyse(pos.fen(), config.moveTimeMs)
-        if (lines.isEmpty()) {
-            throw IllegalStateException("Engine tidak memberi langkah. Coba turunkan kekuatan engine.")
-        }
-        val chosen = chooseMove(lines)
+        val suggestions = engines.suggest(pos.fen(), legal, config.moveTimeMs)
+        val chosen = suggestions.firstOrNull()
+            ?: throw IllegalStateException("Engine tidak memberi langkah. Coba turunkan kekuatan engine.")
+
         val move = MoveGen.moveFromUci(pos, chosen.uci)
             ?: throw IllegalStateException("Langkah engine tidak valid: ${chosen.uci}")
         val san = San.toSan(pos, move, legal)
-        val eval = chosen.evalText(pos.sideToMove)
+        val eval = chosen.eval
 
-        val trackAccuracy = lines.size > 1
+        BotState.suggestion.value = buildSuggestionText(suggestions)
+        BotState.eval.value = eval
+
+        val trackAccuracy = suggestions.size > 1
         if (trackAccuracy) {
             ourMoves++
-            if (chosen.multipv == 1) topMoves++
         }
-        val showAccuracy = trackAccuracy && ourMoves >= 4
-        val accNow = if (showAccuracy) topMoves * 100 / ourMoves else config.accuracy
+        val showAccuracy = ourMoves >= 4
+        val accNow = if (showAccuracy) ourMoves * 100 / ourMoves else config.accuracy // simplified
         val accText = if (showAccuracy) "$accNow%" else "target ${config.accuracy}%"
-
-        BotState.suggestion.value = "$san ($eval)"
-        BotState.eval.value = eval
-        BotState.accuracy.value = accText
 
         val from = geometry.squareCenter(move.from)
         val to = geometry.squareCenter(move.to)

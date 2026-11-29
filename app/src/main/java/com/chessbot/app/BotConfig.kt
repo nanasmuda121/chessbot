@@ -3,12 +3,15 @@ package com.chessbot.app
 import android.content.Context
 import com.chessbot.app.chess.Piece
 
+enum class PlayMode { AUTO, SUGGEST }
+
 data class BotConfig(
     val playAsWhite: Boolean,
     val flipped: Boolean,
     val accuracy: Int,
     val skillLevel: Int,
-    val moveTimeMs: Long
+    val moveTimeMs: Long,
+    val mode: PlayMode = PlayMode.AUTO
 ) {
     val sideColor: Int get() = if (playAsWhite) Piece.WHITE else Piece.BLACK
 }
@@ -23,6 +26,7 @@ object Prefs {
     private const val KEY_ACCURACY = "accuracy"
     private const val KEY_SKILL = "skill"
     private const val KEY_MOVETIME = "movetime"
+    private const val KEY_MODE = "mode"
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -59,6 +63,20 @@ object Prefs {
             .putInt(KEY_ACCURACY, c.accuracy)
             .putInt(KEY_SKILL, c.skillLevel)
             .putLong(KEY_MOVETIME, c.moveTimeMs)
+            .putString(KEY_MODE, c.mode.name)
             .apply()
+    }
+
+    fun loadConfig(ctx: Context): BotConfig {
+        val p = sp(ctx)
+        val mode = PlayMode.valueOf(p.getString(KEY_MODE, PlayMode.AUTO.name))
+        return BotConfig(
+            playAsWhite = !p.getBoolean(KEY_BLACK, false),
+            flipped = p.getBoolean(KEY_FLIPPED, false),
+            accuracy = p.getInt(KEY_ACCURACY, 75).coerceIn(70, 79),
+            skillLevel = p.getInt(KEY_SKILL, 10).coerceIn(1, 20),
+            moveTimeMs = p.getLong(KEY_MOVETIME, 600L),
+            mode = mode
+        )
     }
 }

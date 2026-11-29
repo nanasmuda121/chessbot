@@ -46,7 +46,9 @@ class StockfishEngine(
     @Volatile
     private var alive = false
 
-    suspend fun start(): Boolean = withContext(Dispatchers.IO) {
+    val isActive get() = alive
+
+    suspend fun start(multiPv: Int = 5): Boolean = withContext(Dispatchers.IO) {
         if (!binary.exists()) return@withContext false
         binary.setExecutable(true, false)
         try {
@@ -77,7 +79,7 @@ class StockfishEngine(
             }
             send("setoption name Threads value 1")
             send("setoption name Hash value 64")
-            send("setoption name MultiPV value 5")
+            send("setoption name MultiPV value ${multiPv}")
             send("setoption name Skill Level value ${skillLevel.coerceIn(0, 20)}")
             send("isready")
             if (waitFor("readyok", 10000) == null) {
