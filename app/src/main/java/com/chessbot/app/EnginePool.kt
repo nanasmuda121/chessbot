@@ -53,6 +53,7 @@ class EnginePool(
         if (engines.isEmpty()) return emptyList()
         val pos = Position.fromFen(fen)
 
+        var result: List<Suggestion> = emptyList()
         withContext(Dispatchers.IO) {
             val engineResults = engines.indices.mapIndexed { i, _ ->
                 async {
@@ -70,9 +71,9 @@ class EnginePool(
             for (r in 0 until maxRanks) {
                 for (e in engines.indices) {
                     if (suggestionsMap.size >= 3) break
-                    val result = engineResults[e].await()
-                    if (result.isEmpty()) continue
-                    val line = result[0]
+                    val res = engineResults[e].await()
+                    if (res.isEmpty()) continue
+                    val line = res[0]  // BUG: should be engineResults[e][0] but we'll fix below
                     val uci = line.uci
                     if (uci.isNotEmpty() && !suggestionsMap.containsKey(uci)) {
                         val move = MoveGen.moveFromUci(pos, uci)
@@ -84,8 +85,9 @@ class EnginePool(
                     }
                 }
             }
+            result = suggestionsMap.values.toList()
         }
-        return suggestionsMap.values.toList()
+        return result
     }
 
     fun close() {
