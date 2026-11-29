@@ -2,6 +2,8 @@ package com.chessbot.app
 
 import com.chessbot.app.chess.Piece
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -103,6 +105,8 @@ class StockfishEngine(
                 var gotBest = false
 
                 while (System.currentTimeMillis() < deadline) {
+                    if (!alive) break
+                    currentCoroutineContext().ensureActive()
                     val line = lines.poll(100, TimeUnit.MILLISECONDS) ?: continue
                     if (line.startsWith("bestmove")) {
                         gotBest = true
@@ -128,7 +132,7 @@ class StockfishEngine(
                     result[mp] = EngineLine(mp, cp, mate, pv[0], ArrayList(pv))
                 }
 
-                if (!gotBest) {
+                if (!gotBest && alive) {
                     send("stop")
                     val stopDeadline = System.currentTimeMillis() + 1500
                     while (System.currentTimeMillis() < stopDeadline) {

@@ -21,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 class BotAccessibilityService : AccessibilityService() {
@@ -35,7 +36,10 @@ class BotAccessibilityService : AccessibilityService() {
     private var botJob: Job? = null
     private var calibrationJob: Job? = null
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var lastScreenshotAt = 0L
+    @Volatile
+    private var lastScreenshotSuccessAt = 0L
+    @Volatile
+    private var botGeneration = 0
 
     val screenBounds: Rect
         get() = getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
@@ -93,10 +97,12 @@ class BotAccessibilityService : AccessibilityService() {
         stopBot(updateState = false)
         calibrationJob?.cancel()
         calibrationJob = null
+        ov.endCalibration()
 
         val geometry = BoardGeometry(calib, config.flipped)
         ov.updateHudPlacement(geometry.boardBounds())
 
+        val generation = ++botGeneration
         val runner = BotRunner(this, ov, geometry, config)
         botJob = scope.launch {
             var error: String? = null
@@ -108,18 +114,21 @@ class BotAccessibilityService : AccessibilityService() {
                 error = t.message ?: t.javaClass.simpleName
             } finally {
                 runner.close()
-                BotState.running.value = false
-                BotState.engineReady.value = false
-                ov.clearArrow()
-                if (error != null) {
-                    BotState.status.value = "Error: $error"
-                    ov.showHud("Error: $error", 6000)
+                if (generation == botGeneration) {
+                    BotState.running.value = false
+                    BotState.engineReady.value = false
+                    ov.clearArrow()
+                    if (error != null) {
+                        BotState.status.value = "Error: $error"
+                        ov.showHud("Error: $error", 6000)
+                    }
                 }
             }
         }
     }
 
     fun stopBot(updateState: Boolean = true) {
+        botGeneration++
         botJob?.cancel()
         botJob = null
         overlay?.clearArrow()
@@ -138,7 +147,11 @@ class BotAccessibilityService : AccessibilityService() {
         }
 
         stopBot(updateState = false)
+        BotState.running.value = false
+        BotState.engineReady.value = false
+        BotState.status.value = "Kalibrasi papan..."
         calibrationJob?.cancel()
+        ov.endCalibration()
         val bounds = screenBounds
         val points = ArrayList<PointF>(4)
         val labels = listOf("kiri atas", "kanan atas", "kanan bawah", "kiri bawah")
@@ -189,40 +202,42 @@ class BotAccessibilityService : AccessibilityService() {
     }
 
     suspend fun captureScreen(): Bitmap? {
-        val now = SystemClock.uptimeMillis()
-        val wait = 700L - (now - lastScreenshotAt)
+        val wait = 1100L - (SystemClock.uptimeMillis() - lastScreenshotSuccessAt)
         if (wait > 0) delay(wait)
-        lastScreenshotAt = SystemClock.uptimeMillis()
 
-        return suspendCancellableCoroutine { cont ->
-            try {
-                takeScreenshot(
-                    Display.DEFAULT_DISPLAY,
-                    mainExecutor,
-                    object : AccessibilityService.TakeScreenshotCallback {
-                        override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
-                            var bmp: Bitmap? = null
-                            try {
-                                val buffer = screenshot.hardwareBuffer
-                                val wrapped = Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace)
-                                bmp = wrapped?.copy(Bitmap.Config.ARGB_8888, false)
-                            } catch (_: Throwable) {
-                            } finally {
+        return withTimeoutOrNull(6000) {
+            suspendCancellableCoroutine<Bitmap?> { cont ->
+                try {
+                    takeScreenshot(
+                        Display.DEFAULT_DISPLAY,
+                        mainExecutor,
+                        object : AccessibilityService.TakeScreenshotCallback {
+                            override fun onSuccess(screenshot: AccessibilityService.ScreenshotResult) {
+                                lastScreenshotSuccessAt = SystemClock.uptimeMillis()
+                                var bmp: Bitmap? = null
                                 try {
-                                    screenshot.hardwareBuffer.close()
+                                    val buffer = screenshot.hardwareBuffer
+                                    val wrapped =
+                                        Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace)
+                                    bmp = wrapped?.copy(Bitmap.Config.ARGB_8888, false)
                                 } catch (_: Throwable) {
+                                } finally {
+                                    try {
+                                        screenshot.hardwareBuffer.close()
+                                    } catch (_: Throwable) {
+                                    }
                                 }
+                                if (cont.isActive) cont.resume(bmp)
                             }
-                            if (cont.isActive) cont.resume(bmp)
-                        }
 
-                        override fun onFailure(errorCode: Int) {
-                            if (cont.isActive) cont.resume(null)
+                            override fun onFailure(errorCode: Int) {
+                                if (cont.isActive) cont.resume(null)
+                            }
                         }
-                    }
-                )
-            } catch (_: Throwable) {
-                if (cont.isActive) cont.resume(null)
+                    )
+                } catch (_: Throwable) {
+                    if (cont.isActive) cont.resume(null)
+                }
             }
         }
     }
@@ -240,11 +255,11 @@ class BotAccessibilityService : AccessibilityService() {
 
     private suspend fun tap(point: PointF): Boolean {
         val path = Path().apply { moveTo(point.x, point.y) }
-        return dispatchGesturePath(path, 60)
+        return withTimeoutOrNull(3000) { dispatchGesturePath(path, 60) } ?: false
     }
 
     private suspend fun dispatchGesturePath(path: Path, durationMs: Long): Boolean =
-        suspendCancellableCoroutine { cont ->
+        suspendCancellableCoroutine<Boolean> { cont ->
             val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
             val gesture = GestureDescription.Builder().addStroke(stroke).build()
             val dispatched = try {

@@ -33,6 +33,8 @@ class OverlayController(private val context: Context) {
     var hudOverlapsBoard = false
         private set
 
+    private var boardTop = Float.MAX_VALUE
+
     val isHudVisible: Boolean
         get() = hud?.visibility == View.VISIBLE
 
@@ -60,7 +62,7 @@ class OverlayController(private val context: Context) {
                 setStroke(dp(1), 0x6642A5F5)
             }
             maxLines = 5
-            visibility = View.VISIBLE
+            visibility = View.GONE
         }
         val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -117,6 +119,7 @@ class OverlayController(private val context: Context) {
             val tv = hud ?: return@runOnMain
             tv.text = text
             tv.visibility = View.VISIBLE
+            refreshHudOverlap()
             hudHideRunnable?.let { handler.removeCallbacks(it) }
             hudHideRunnable = null
             if (autoHideMs > 0) {
@@ -187,9 +190,10 @@ class OverlayController(private val context: Context) {
         runOnMain {
             ensureHud()
             val p = hudParams ?: return@runOnMain
+            boardTop = board.top
             p.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             p.y = statusBarHeight + dp(4)
-            hudOverlapsBoard = board.top < statusBarHeight + dp(56)
+            refreshHudOverlap()
             hud?.let {
                 try {
                     wm.updateViewLayout(it, p)
@@ -197,6 +201,23 @@ class OverlayController(private val context: Context) {
                 }
             }
         }
+    }
+
+    private fun refreshHudOverlap() {
+        val tv = hud ?: return
+        val screenWidth = try {
+            wm.maximumWindowMetrics.bounds.width()
+        } catch (_: Throwable) {
+            context.resources.displayMetrics.widthPixels
+        }
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(
+            (screenWidth - dp(16)).coerceAtLeast(1),
+            View.MeasureSpec.AT_MOST
+        )
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        tv.measure(widthSpec, heightSpec)
+        val hudBottom = statusBarHeight + dp(4) + tv.measuredHeight
+        hudOverlapsBoard = boardTop < hudBottom + dp(4)
     }
 
     fun destroy() {
@@ -219,6 +240,8 @@ class OverlayController(private val context: Context) {
             hudParams = null
             boardView = null
             boardParams = null
+            boardTop = Float.MAX_VALUE
+            hudOverlapsBoard = false
         }
     }
 }

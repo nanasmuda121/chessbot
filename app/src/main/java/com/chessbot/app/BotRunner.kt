@@ -55,8 +55,12 @@ class BotRunner(
             ?: throw IllegalStateException(
                 "Gagal mengambil screenshot. Pastikan izin aksesibilitas aktif."
             )
-        withContext(Dispatchers.Default) {
-            recognizer.buildTemplates(first, Position.initial())
+        try {
+            withContext(Dispatchers.Default) {
+                recognizer.buildTemplates(first, Position.initial())
+            }
+        } finally {
+            first.recycle()
         }
 
         pos = Position.initial()
@@ -121,10 +125,14 @@ class BotRunner(
         val san = San.toSan(pos, move, legal)
         val eval = chosen.evalText(pos.sideToMove)
 
-        ourMoves++
-        if (chosen.multipv == 1) topMoves++
-        val accNow = if (ourMoves >= 4) topMoves * 100 / ourMoves else config.accuracy
-        val accText = if (ourMoves >= 4) "$accNow%" else "target ${config.accuracy}%"
+        val trackAccuracy = lines.size > 1
+        if (trackAccuracy) {
+            ourMoves++
+            if (chosen.multipv == 1) topMoves++
+        }
+        val showAccuracy = trackAccuracy && ourMoves >= 4
+        val accNow = if (showAccuracy) topMoves * 100 / ourMoves else config.accuracy
+        val accText = if (showAccuracy) "$accNow%" else "target ${config.accuracy}%"
 
         BotState.suggestion.value = "$san ($eval)"
         BotState.eval.value = eval
@@ -167,7 +175,11 @@ class BotRunner(
                 delay(600)
                 continue
             }
-            val rec = withContext(Dispatchers.Default) { recognizer.recognize(bmp) }
+            val rec = try {
+                withContext(Dispatchers.Default) { recognizer.recognize(bmp) }
+            } finally {
+                bmp.recycle()
+            }
 
             if (rec.matches(pos)) {
                 candidate = null
