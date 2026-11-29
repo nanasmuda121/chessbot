@@ -45,17 +45,6 @@ object Prefs {
         return Calibration(arr, sp(ctx).getInt(KEY_W, 0), sp(ctx).getInt(KEY_H, 0))
     }
 
-    fun loadConfig(ctx: Context): BotConfig {
-        val p = sp(ctx)
-        return BotConfig(
-            playAsWhite = !p.getBoolean(KEY_BLACK, false),
-            flipped = p.getBoolean(KEY_FLIPPED, false),
-            accuracy = p.getInt(KEY_ACCURACY, 75).coerceIn(70, 79),
-            skillLevel = p.getInt(KEY_SKILL, 10).coerceIn(1, 20),
-            moveTimeMs = p.getLong(KEY_MOVETIME, 600L)
-        )
-    }
-
     fun saveConfig(ctx: Context, c: BotConfig) {
         sp(ctx).edit()
             .putBoolean(KEY_BLACK, !c.playAsWhite)
@@ -69,7 +58,7 @@ object Prefs {
 
     fun loadConfig(ctx: Context): BotConfig {
         val p = sp(ctx)
-        val mode = PlayMode.valueOf(p.getString(KEY_MODE, PlayMode.AUTO.name))
+        val mode = PlayMode.valueOf(p.getString(KEY_MODE, PlayMode.AUTO.name) ?: PlayMode.AUTO.name)
         return BotConfig(
             playAsWhite = !p.getBoolean(KEY_BLACK, false),
             flipped = p.getBoolean(KEY_FLIPPED, false),

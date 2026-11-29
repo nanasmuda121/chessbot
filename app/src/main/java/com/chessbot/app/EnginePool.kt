@@ -26,7 +26,7 @@ class EnginePool(
         val skills = listOf(
             primarySkill,
             primarySkill.coerceIn(1, 20),
-            primarySkill.coerceIn(1, 20).also { it.maxOf(1) }
+            primarySkill.coerceIn(1, 20)
         ).take(3)
         val multiPv = 3
 

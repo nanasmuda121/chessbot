@@ -131,7 +131,7 @@ class BotRunner(
         val first = suggestions.first().san
         val second = suggestions.getOrNull(1)?.san ?: "-"
         val third = suggestions.getOrNull(2)?.san ?: "-"
-        "$first  •  $second  •  $third"
+        return "$first  •  $second  •  $third"
     }
 
     private suspend fun playOurMove(legal: List<Move>) {
@@ -300,6 +300,6 @@ class BotRunner(
 
     fun close() {
         active = false
-        engine.close()
+        engines.close()
     }
 }
