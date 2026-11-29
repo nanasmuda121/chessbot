@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChessBot</string>
+    <string name="accessibility_label">ChessBot Screen &amp; Touch</string>
+    <string name="accessibility_description">Membaca papan catur di layar dan mengirim ketukan untuk menggerakkan bidak. Aktifkan hanya saat memakai bot.</string>
+</resources>
